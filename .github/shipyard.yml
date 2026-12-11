@@ -2,3 +2,6 @@
 # A hub plugin holds no key and no `release` environment. Its cut and its record run in the repo; the release gate, the tag,
 # the GitHub Release and the merge-back run centrally from Shipyard, as the hub's release App.
 kind: plugin
+# Held: the weekly start files no release until the plugin ships as a static binary (the current shared build needs a newer
+# glibc than the distros it runs on). Remove this line to start weekly releases again.
+cadence: manual
