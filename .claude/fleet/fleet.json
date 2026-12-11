@@ -1,14 +1,37 @@
 {
+  "warm": "go mod download",
+  "warmProbe": "go.sum",
+  "platforms": ["darwin", "linux"],
+  "tools": ["go"],
   "secrets": {},
+  "releasePr": {
+    "workflow": "shipyard-release.yml",
+    "base": "main",
+    "via": "router",
+    "autoMerge": true
+  },
+  "releasePrep": { "via": "router" },
+  "merge": {
+    "personPaths": [
+      ".github/**",
+      ".claude/**",
+      "CLAUDE.md",
+      ".epics/*/epic.md",
+      ".epics/*/decisions.md",
+      ".epics/*/design/**",
+      ".goreleaser.yml"
+    ]
+  },
   "chores": {
     "security-audit": {
-      "off": true
+      "when": "tue week 3",
+      "areas": [
+        "Pipes API token and org handle connection settings (config/pipes_connection.go)",
+        "audit log collection from the Turbot Pipes API: auth header, paging and collection state (sources/audit_log_api)",
+        "audit log record mapping and row enrichment of API responses (tables/audit_log)",
+        "plugin entry point, table and source registration (pipes/plugin.go)"
+      ]
     },
-    "secret-scan": {
-      "off": true
-    },
-    "dependencies": {
-      "off": true
-    }
+    "secret-scan": { "off": true }
   }
 }
