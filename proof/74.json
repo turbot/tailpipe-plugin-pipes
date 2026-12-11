@@ -1,0 +1,221 @@
+{
+  "v": 1,
+  "repo": "turbot/tailpipe-plugin-pipes",
+  "item": {
+    "kind": "pr",
+    "n": 74
+  },
+  "branch": "dependabot/go_modules/go_modules-86cb1224be",
+  "base": {
+    "ref": "origin/develop",
+    "sha": "aa1ca4e462a2b9ca82752d967e0797b5b1fffaa1"
+  },
+  "head": "1008c8bdd609f5cdbcbd98af06ee2afb780c0a8f",
+  "pr": "https://github.com/turbot/tailpipe-plugin-pipes/pull/74",
+  "manifest": {
+    "path": ".claude/fleet/gates.yml",
+    "sha": "b58531e37854b0ba611e0eebef94f6e2e5e48f37"
+  },
+  "owed": {
+    "computedAt": "2026-12-11T21:49:35.188Z",
+    "diffHash": "e67f0bf45a1c2d655073f326b4b57de83738ac98429b31e7e237e5c882936cfd",
+    "scopeUnknown": false,
+    "kinds": [
+      "go"
+    ],
+    "added": [],
+    "skills": [],
+    "items": [
+      {
+        "id": "check:build",
+        "kinds": [
+          "go"
+        ],
+        "run": "go build ./...",
+        "needs": [],
+        "final": false,
+        "ci": false,
+        "carry": {
+          "def": "64b1cb422a45639933dfb2a2ec853b6241603253dc397f290c1fa79a770d1fda",
+          "none": "declares no inputs"
+        }
+      },
+      {
+        "id": "check:unit",
+        "kinds": [
+          "go"
+        ],
+        "run": "go test -count=1 ./...",
+        "needs": [],
+        "final": false,
+        "ci": false,
+        "carry": {
+          "def": "688d5ab307ddae56ffef46006ea7faf3974f0d2707a1a101b682a2ab2a665f1d",
+          "none": "declares no inputs"
+        }
+      },
+      {
+        "id": "check:lint",
+        "kinds": [
+          "go"
+        ],
+        "run": "d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && GOBIN=\"$d\" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 && \"$d/golangci-lint\" run --timeout=10m",
+        "needs": [],
+        "final": false,
+        "ci": false,
+        "carry": {
+          "def": "7bcc5c0a5be2c3aa3533dfb739f496c56a2585ef9ee4a12538e9ee37aa5a9e11",
+          "none": "declares no inputs"
+        }
+      },
+      {
+        "id": "show:test",
+        "kinds": [
+          "go"
+        ],
+        "form": "test",
+        "happyOnly": true
+      },
+      {
+        "id": "failfirst",
+        "mode": "revert",
+        "policy": "bugs only"
+      }
+    ],
+    "paths": [
+      "go.mod",
+      "go.sum"
+    ],
+    "head": "1008c8bdd609f5cdbcbd98af06ee2afb780c0a8f",
+    "base": {
+      "ref": "origin/develop",
+      "sha": "aa1ca4e462a2b9ca82752d967e0797b5b1fffaa1"
+    },
+    "scope": "none",
+    "scopeName": null,
+    "needs": [],
+    "neverRun": [
+      "gh workflow run",
+      "gh release",
+      "git tag",
+      "git push --tags",
+      "git push origin --tags",
+      "git push --follow-tags",
+      "git push origin --follow-tags",
+      "git push origin v*",
+      "git push origin refs/tags*",
+      "git push origin HEAD:refs/tags*",
+      "git update-ref refs/tags*",
+      "goreleaser",
+      "make",
+      "tailpipe plugin install*",
+      "tailpipe plugin update*",
+      "tailpipe plugin uninstall*",
+      "tailpipe collect*",
+      "go clean*"
+    ],
+    "judgement": null,
+    "selfReview": [],
+    "other": []
+  },
+  "rows": [
+    {
+      "id": "check:build",
+      "result": "pass",
+      "sha": "1008c8bdd609f5cdbcbd98af06ee2afb780c0a8f",
+      "command": "go build ./...",
+      "run": "go build ./...",
+      "def": "64b1cb422a45639933dfb2a2ec853b6241603253dc397f290c1fa79a770d1fda",
+      "manifest": "b58531e37854b0ba611e0eebef94f6e2e5e48f37",
+      "clean": true,
+      "startedAt": "2026-12-11T21:49:35.528Z",
+      "seconds": 38.2,
+      "exit": 0,
+      "log": "build-1.log",
+      "tree": "c942ddc748c7d7c004a3f0533f4dc3231527c1ea",
+      "logSha256": "43d80221db67adc41f9cf0519e05cc182b97d326951000769038ebd049548b0c",
+      "keyNone": "it declares no inputs",
+      "base": {
+        "ref": "origin/develop",
+        "sha": "aa1ca4e462a2b9ca82752d967e0797b5b1fffaa1"
+      },
+      "behind": 3,
+      "os": "linux-arm64",
+      "runId": "webhook-turbot-tailpipe-plugin-pipes-74-2026-12-11T21-48-42-890Z"
+    },
+    {
+      "id": "check:unit",
+      "result": "pass",
+      "sha": "1008c8bdd609f5cdbcbd98af06ee2afb780c0a8f",
+      "command": "go test -count=1 ./...",
+      "run": "go test -count=1 ./...",
+      "def": "688d5ab307ddae56ffef46006ea7faf3974f0d2707a1a101b682a2ab2a665f1d",
+      "manifest": "b58531e37854b0ba611e0eebef94f6e2e5e48f37",
+      "clean": true,
+      "startedAt": "2026-12-11T21:50:13.777Z",
+      "seconds": 5.2,
+      "exit": 0,
+      "log": "unit-1.log",
+      "tree": "c942ddc748c7d7c004a3f0533f4dc3231527c1ea",
+      "logSha256": "b48717bba9ffff2b519938d26d1a94b59413cbc75438e7f6c08864119c551384",
+      "keyNone": "it declares no inputs",
+      "base": {
+        "ref": "origin/develop",
+        "sha": "aa1ca4e462a2b9ca82752d967e0797b5b1fffaa1"
+      },
+      "behind": 3,
+      "os": "linux-arm64",
+      "runId": "webhook-turbot-tailpipe-plugin-pipes-74-2026-12-11T21-48-42-890Z"
+    },
+    {
+      "id": "check:lint",
+      "result": "pass",
+      "sha": "1008c8bdd609f5cdbcbd98af06ee2afb780c0a8f",
+      "command": "d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && GOBIN=\"$d\" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 && \"$d/golangci-lint\" run --timeout=10m",
+      "run": "d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && GOBIN=\"$d\" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 && \"$d/golangci-lint\" run --timeout=10m",
+      "def": "7bcc5c0a5be2c3aa3533dfb739f496c56a2585ef9ee4a12538e9ee37aa5a9e11",
+      "manifest": "b58531e37854b0ba611e0eebef94f6e2e5e48f37",
+      "clean": true,
+      "startedAt": "2026-12-11T21:50:18.995Z",
+      "seconds": 10.4,
+      "exit": 0,
+      "log": "lint-1.log",
+      "tree": "c942ddc748c7d7c004a3f0533f4dc3231527c1ea",
+      "logSha256": "a27983b8bd468e7b75215209a84a402d58584cb29ab1cddc6b91dd3bc158b1ec",
+      "keyNone": "it declares no inputs",
+      "base": {
+        "ref": "origin/develop",
+        "sha": "aa1ca4e462a2b9ca82752d967e0797b5b1fffaa1"
+      },
+      "behind": 3,
+      "os": "linux-arm64",
+      "runId": "webhook-turbot-tailpipe-plugin-pipes-74-2026-12-11T21-48-42-890Z"
+    },
+    {
+      "id": "failfirst",
+      "result": "skipped",
+      "reason": "A dependency bump is not a bug fix: no behaviour changes, so there is no failing test to show before it; the existing suite and build pass at the new versions.",
+      "sha": "1008c8bdd609f5cdbcbd98af06ee2afb780c0a8f",
+      "tree": "c942ddc748c7d7c004a3f0533f4dc3231527c1ea",
+      "os": "linux-arm64",
+      "runId": "webhook-turbot-tailpipe-plugin-pipes-74-2026-12-11T21-48-42-890Z",
+      "startedAt": "2026-12-11T21:50:36.069Z"
+    },
+    {
+      "id": "show:test",
+      "result": "shown",
+      "sha": "1008c8bdd609f5cdbcbd98af06ee2afb780c0a8f",
+      "for": "go",
+      "cites": [
+        {
+          "test": "pipes/plugin_test.go::TestConformance",
+          "role": "happy"
+        }
+      ],
+      "tree": "c942ddc748c7d7c004a3f0533f4dc3231527c1ea",
+      "os": "linux-arm64",
+      "runId": "webhook-turbot-tailpipe-plugin-pipes-74-2026-12-11T21-48-42-890Z",
+      "startedAt": "2026-12-11T21:50:36.128Z"
+    }
+  ]
+}
