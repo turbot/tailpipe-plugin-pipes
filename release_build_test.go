@@ -18,6 +18,10 @@ import (
 )
 
 // The plugin ships as a static, pure-Go binary that any Linux runs, whatever its glibc, built with the Go version go.mod's
+// `toolchain` line pins. These tests fail a change that would make a release binary dynamic, or built with another Go version.
+//
+// The shared publish workflow installs its own Go and sets GOTOOLCHAIN=local, which ignores go.mod's toolchain line. So the
+// release config selects the pinned version itself, with GOTOOLCHAIN in each build's env, and the tests build with that env.
 
 var toolchainLine = regexp.MustCompile(`(?m)^toolchain (go\d+\.\d+\.\d+)\s*$`)
 
@@ -179,7 +183,7 @@ func publishWorkflowProblems(t *testing.T, data []byte) []string {
 	return problems
 }
 
-// The checks above catch a config that would build with cgo on
+// The checks above catch a config that would build with cgo on, or with a Go version other than the pinned one
 func TestReleaseConfig_ChecksCatchCgoOnAndOtherGo(t *testing.T) {
 	cgoGoreleaser := `
 builds:
