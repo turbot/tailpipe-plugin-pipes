@@ -1,5 +1,7 @@
 # Every build is pure Go: cgo is off and no C compiler is named, so the Linux binaries are static and run on any Linux,
-# whatever its glibc. release_build_test.go fails a change that turns cgo back on.
+# whatever its glibc. Every build sets GOTOOLCHAIN to the version go.mod's `toolchain` line pins: the shared publish workflow
+# installs its own Go and sets GOTOOLCHAIN=local, which would ignore that line. Change the version in both places together.
+# release_build_test.go fails a change that turns cgo back on, or that makes the two versions differ.
 project_name: tailpipe-plugin-pipes
 before:
   hooks:
@@ -13,6 +15,7 @@ builds:
       - amd64
     env:
       - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     ldflags:
       - -s -w
 
@@ -24,6 +27,7 @@ builds:
       - arm64
     env:
       - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     ldflags:
       - -s -w
 
@@ -35,6 +39,7 @@ builds:
       - arm64
     env:
       - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     ldflags:
       - -s -w
 
@@ -46,6 +51,7 @@ builds:
       - amd64
     env:
       - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     ldflags:
       - -s -w
 
