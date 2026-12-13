@@ -2,6 +2,8 @@
 # the hub's release App makes (an App's tag, unlike one made with a workflow's own token, starts `on: push: tags` workflows). It logs in to GHCR
 # with the plugin's own GITHUB_TOKEN and `packages: write`, because each GHCR package is linked to its repo. It passes no secret:
 # the shared workflow uses only the job's own GITHUB_TOKEN, which a called workflow always gets.
+# The plugin is pure Go, so it builds with cgo off (`useCgo` left at its default, false): static binaries, built with the Go
+# version go.mod's `toolchain` line pins. release_build_test.go fails a change that turns cgo back on.
 # The shared workflow is pinned to a commit of turbot/steampipe-workflows, not `@main`, so the key-free publish runs reviewed code.
 name: Build and Deploy OCI Image
 
@@ -20,4 +22,3 @@ jobs:
     with:
       releaseTimeout: 60m
       pipeling: tailpipe
-      useCgo: true
