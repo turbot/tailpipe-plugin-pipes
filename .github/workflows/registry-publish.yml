@@ -13,6 +13,9 @@ on:
     tags:
       - "v*"
 
+# This run uses no Actions cache.
+cache-mode: none
+
 permissions:
   contents: read
   packages: write
