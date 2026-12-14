@@ -46,10 +46,47 @@ jobs:
           version: v2.15.0
           args: --timeout=20m
 
+  # The release builds, as the tag's publish builds them (the same GoReleaser, cgo off), and checks what comes out: each Linux
+  # binary is statically linked, and each reports the Go version go.mod's `toolchain` line pins. release_build_test.go checks
+  # the same from the go tool and the config files; this checks what GoReleaser makes of them.
+  release-build:
+    name: release build is static
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Set up Go as the shared publish workflow does: its own Go version (setup-go sets GOTOOLCHAIN=local), not go.mod's. The
+      # release must still come out with the version go.mod pins, which .goreleaser.yml selects with GOTOOLCHAIN.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.26.10
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: release --clean --snapshot --skip=publish --timeout=30m
+      - name: Check the Linux binaries
+        run: |
+          pinned=$(sed -n 's/^toolchain //p' go.mod)
+          [ -n "$pinned" ] || { echo "go.mod has no toolchain line"; exit 1; }
+          n=0
+          for bin in dist/*linux_amd64*/*.plugin dist/*linux_arm64*/*.plugin; do
+            [ -f "$bin" ] || { echo "no binary at $bin"; exit 1; }
+            n=$((n + 1))
+            info=$(file "$bin")
+            echo "$info"
+            case "$info" in *"statically linked"*) ;; *) echo "::error::$bin is not statically linked"; exit 1 ;; esac
+            built=$(go version "$bin" | sed 's/^.*: //')
+            echo "$bin: $built (pinned $pinned)"
+            [ "$built" = "$pinned" ] || { echo "::error::$bin is built with $built, not the pinned $pinned"; exit 1; }
+          done
+          [ "$n" -eq 2 ] || { echo "::error::expected 2 Linux binaries, found $n"; exit 1; }
+
   test-pr:
     name: test-pr
     if: always()
-    needs: [test, lint]
+    needs: [test, lint, release-build]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
