@@ -26,7 +26,7 @@ The CLI starts the plugin as a local process and sends it the connection, includ
 
 `sources/audit_log_api` builds a `pipes-sdk-go` client and lists the org's audit logs.
 
-- Control: the host is the SDK's fixed default (`https://pipes.turbot.com/api/v0`); the plugin never sets one. The token goes only in the `Authorization: Bearer` header, as a default header of the client. It is not put in a URL, a row, an error or a log line: the source's log line prints the page cursor (`next_token`), which is not the API token; the errors it returns wrap the SDK's error, which carries the response body and not the request headers; `TpSourceLocation` is the host and the org handle. The plugin never turns on the SDK's `Debug` setting, which would dump requests, header included. The org handle is path-escaped by the SDK when it builds the path (`url.PathEscape`).
+- Control: the host is the SDK's fixed default (`https://pipes.turbot.com/api/v0`); the plugin never sets one. The token goes only in the `Authorization: Bearer` header, as a default header of the client. It is not put in a URL, a row, an error or a log line: the source's log line prints the page cursor (`next_token`), which is not the API token; the errors it returns format the SDK's error, which carries the HTTP status and response body and not the request headers; `TpSourceLocation` is the host and the org handle. The plugin never turns on the SDK's `Debug` setting, which would dump requests, header included. The org handle is path-escaped by the SDK when it builds the path (`url.PathEscape`).
 - Reach from outside: the network path to `pipes.turbot.com`, protected by TLS and Go's certificate checks. Nothing in the plugin turns verification off.
 - Keep: a new log line, error or column must not carry the token or the `Authorization` header.
 
@@ -48,8 +48,8 @@ The workflow runs on `pull_request_target`, so it has a token with write rights 
 
 ### 5. The release (`shipyard-release.yml`)
 
-- Control: the four release secrets go only to the shared `turbot/shipyard-workflows` router workflow (pinned to a major tag, `@v0`), as named `secrets:` and never `inherit`. A `pull_request` run gets none from a fork. On push and dispatch the workflow starts only when the actor is a person or one of three named release bots. Top-level `permissions: {}`.
-- Reach from outside: a person with write access to the repo (push, tag, dispatch). A fork cannot reach the secrets.
+- Control: the four release secrets go only to the shared `turbot/shipyard-workflows` router workflow (pinned to a major tag, `@v0`), as named `secrets:` and never `inherit`. A `pull_request` run gets none from a fork. On push and dispatch the workflow starts only when the actor is a person or one of three named bots: two are Fleet's release Apps and the third is `github-actions[bot]` (id 41898282). Top-level `permissions: {}`.
+- Reach from outside: a person with write access to the repo (push, tag, dispatch). A fork cannot reach the secrets. Because `github-actions[bot]` is allowed, any workflow run in this repo whose `GITHUB_TOKEN` has `actions: write` can dispatch it; today that is `shipyard-pr.yml` (through the shared PR workflow, which runs for fork PRs as data), so the shared workflow's code is part of this boundary. Keep: no other workflow of this repo gets `actions: write`.
 
 ### 6. Publishing the plugin (`registry-publish.yml`)
 
@@ -70,13 +70,13 @@ The workflow runs on `pull_request_target`, so it has a token with write rights 
 
 ### 9. The SQL query review (`query-review.yml`)
 
-- Control: it starts only when the label `review` is put on a PR, which needs triage rights on the repo. It runs on `pull_request`, so on a fork's PR it has no secrets. It holds `ANTHROPIC_API_KEY` and a `pull_request: write` token. It runs a script (`scripts/claude_sql.py`) that this repo does not contain, so the step that would use the key stops first.
+- Control: it starts only when the label `review` is put on a PR, which needs triage rights on the repo. It runs on `pull_request`, so on a fork's PR it has no secrets. It holds `ANTHROPIC_API_KEY` and a `pull-requests: write` token. It runs a script (`scripts/claude_sql.py`) that this repo does not contain, so the step that would use the key stops first; a same-repo PR that adds that script would run it with the key, which is why the label needs triage rights.
 - Reach from outside: a person with triage or write rights. Names of changed `docs/tables/*/queries.md` files reach the job's shell commands, so the person who can label and push a branch here is trusted with the key.
-- Known gap: the job's file names and step outputs are used inside `run:` scripts through `${{ }}`. Before the script is added, pass them through `env:` instead of the shell text.
+- Known gap: the job's file names and step outputs are used inside `run:` scripts, and one is put into JavaScript in the `github-script` step, through `${{ }}`. Before the script is added, pass them through `env:` instead of the shell or script text.
 
 ### 10. Agent settings and gates (`.claude/`)
 
-- Control: `.claude/settings.json` runs two hooks before every agent shell command and a third before every file edit, which refuse a removal of a human hold label and a write or command outside the agent's checkout. `.claude/fleet/gates.yml` lists `never_run` commands that a run refuses: publishing and tagging (`gh workflow run`, `gh release`, `git tag`, tag pushes, `goreleaser`), commands that install into the machine's own Tailpipe (`make`, `tailpipe plugin ...`), `tailpipe collect*` (it calls the live Pipes API with the machine's own token), and `go clean*` (shared caches). `.claude/**` and `.github/**` are person paths: a person merges changes to them.
+- Control: `.claude/settings.json` has hooks that run before an agent's shell command and file edit (Fleet's guard scripts) and refuse a removal of a human hold label and a write or command outside the agent's checkout. They act only under Fleet: each does nothing when its script is missing from `CLAUDE_CONFIG_DIR`, and the checkout guards do nothing when `FLEET_CHECKOUT` is unset, so they are a guard on Fleet's runs, not on a person's own session. `.claude/fleet/gates.yml` lists `never_run` commands that a run refuses: publishing and tagging (`gh workflow run`, `gh release`, `git tag`, tag pushes, `goreleaser`), commands that install into the machine's own Tailpipe (`make`, `tailpipe plugin ...`), `tailpipe collect*` (it calls the live Pipes API with the machine's own token), and `go clean*` (shared caches). `.claude/**` and `.github/**` are person paths: a person merges changes to them.
 - Reach from outside: anyone who can merge to this repo. A change to the hooks or the list is reviewed by a person before it takes effect.
 
 ## Who can reach what

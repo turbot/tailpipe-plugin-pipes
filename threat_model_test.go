@@ -46,6 +46,9 @@ func workflowNames(t *testing.T) []string {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(".github", "workflows", "*.yml"))
 	require.NoError(t, err)
+	more, err := filepath.Glob(filepath.Join(".github", "workflows", "*.yaml"))
+	require.NoError(t, err)
+	files = append(files, more...)
 	require.NotEmpty(t, files)
 	var names []string
 	for _, f := range files {
@@ -116,7 +119,7 @@ func TestThreatModel_TokenOnlyInAuthorizationHeader(t *testing.T) {
 		if tokenField.MatchString(src) {
 			uses = append(uses, path)
 		}
-		for _, banned := range []string{"Debug = true", ".Host =", "Scheme =", "Servers ="} {
+		for _, banned := range []string{"Debug = true", ".Host =", "Scheme =", "Servers =", "Servers[", "OperationServers", "ContextServer"} {
 			assert.NotContains(t, src, banned, "%s sets %q: the model says the API host is the SDK's fixed default and no request dump is on", path, banned)
 		}
 		return nil
@@ -132,7 +135,7 @@ func TestThreatModel_TokenOnlyInAuthorizationHeader(t *testing.T) {
 
 // The workflows that hold or can reach secrets still have the controls the model records
 func TestThreatModel_WorkflowControlsHold(t *testing.T) {
-	sha := regexp.MustCompile(`@[0-9a-f]{40}\b`)
+	pinnedUses := regexp.MustCompile(`(?m)^\s*uses:\s*\S+@[0-9a-f]{40}\b`)
 	var secretsLine = regexp.MustCompile(`(?m)^\s*secrets:`)
 
 	t.Run("shipyard-pr takes no secret and checks out nothing of its own", func(t *testing.T) {
@@ -155,7 +158,7 @@ func TestThreatModel_WorkflowControlsHold(t *testing.T) {
 		src := readRepoFile(t, ".github/workflows/registry-publish.yml")
 		assert.False(t, secretsLine.MatchString(src), "registry-publish.yml passes secrets")
 		assert.NotContains(t, src, "secrets.")
-		assert.Regexp(t, sha, src, "the shared publish workflow must be pinned to a commit, not a branch")
+		assert.Regexp(t, pinnedUses, src, "the shared publish workflow must be pinned to a commit, not a branch")
 	})
 
 	t.Run("shipyard-release names its secrets and never inherits", func(t *testing.T) {
@@ -171,6 +174,15 @@ func TestThreatModel_WorkflowControlsHold(t *testing.T) {
 			assert.False(t, secretsLine.MatchString(src), name)
 			assert.Equal(t, map[string]any{"contents": "read"}, readWorkflow(t, name).Permissions, name)
 			assert.NotContains(t, src, "persist-credentials: true", name)
+		}
+	})
+
+	t.Run("actions: write is held by the shipyard workflows only", func(t *testing.T) {
+		for _, name := range workflowNames(t) {
+			if strings.HasPrefix(name, "shipyard-") {
+				continue
+			}
+			assert.NotContains(t, readRepoFile(t, filepath.Join(".github", "workflows", name)), "actions: write", "%s can dispatch the release: record it in THREAT-MODEL.md", name)
 		}
 	})
 
