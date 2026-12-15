@@ -1,3 +1,7 @@
+## [0.5.0] - 2026-12-15
+
+- The plugin's Linux release binaries are statically linked, so they run on any Linux whatever its glibc. Each release is built with the Go version this repo pins. (#79)
+
 ## v0.4.1 [2025-07-02]
 
 _Dependencies_
