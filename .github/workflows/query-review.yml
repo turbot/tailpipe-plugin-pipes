@@ -32,9 +32,12 @@ jobs:
       
       - name: Identify changed query files and their tables
         id: find-changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # Get list of changed files
-          CHANGED_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }})
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
           echo "Changed files: $CHANGED_FILES"
           
           # Initialize empty arrays for query files and their corresponding schemas
@@ -64,28 +67,34 @@ jobs:
           
           # Create output variables for next steps
           if [[ ${#QUERY_FILES[@]} -gt 0 ]]; then
-            echo "QUERY_FILES=${QUERY_FILES[*]}" >> $GITHUB_OUTPUT
-            echo "TABLE_NAMES=${TABLE_NAMES[*]}" >> $GITHUB_OUTPUT
-            echo "DISPLAY_NAMES=${DISPLAY_NAMES[*]}" >> $GITHUB_OUTPUT
-            echo "FOUND_CHANGES=true" >> $GITHUB_OUTPUT
+            echo "QUERY_FILES=${QUERY_FILES[*]}" >> "$GITHUB_OUTPUT"
+            echo "TABLE_NAMES=${TABLE_NAMES[*]}" >> "$GITHUB_OUTPUT"
+            echo "DISPLAY_NAMES=${DISPLAY_NAMES[*]}" >> "$GITHUB_OUTPUT"
+            echo "FOUND_CHANGES=true" >> "$GITHUB_OUTPUT"
           else
             echo "No relevant changes found to query files"
-            echo "FOUND_CHANGES=false" >> $GITHUB_OUTPUT
+            echo "FOUND_CHANGES=false" >> "$GITHUB_OUTPUT"
           fi
       
       - name: Extract schema definitions
         id: extract-schemas
         if: steps.find-changes.outputs.FOUND_CHANGES == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          IN_QUERY_FILES: ${{ steps.find-changes.outputs.QUERY_FILES }}
+          IN_TABLE_NAMES: ${{ steps.find-changes.outputs.TABLE_NAMES }}
+          IN_DISPLAY_NAMES: ${{ steps.find-changes.outputs.DISPLAY_NAMES }}
         run: |
           # Convert space-separated strings to arrays
-          IFS=' ' read -ra QUERY_FILES <<< "${{ steps.find-changes.outputs.QUERY_FILES }}"
-          IFS=' ' read -ra TABLE_NAMES <<< "${{ steps.find-changes.outputs.TABLE_NAMES }}"
-          IFS=' ' read -ra DISPLAY_NAMES <<< "${{ steps.find-changes.outputs.DISPLAY_NAMES }}"
+          IFS=' ' read -ra QUERY_FILES <<< "$IN_QUERY_FILES"
+          IFS=' ' read -ra TABLE_NAMES <<< "$IN_TABLE_NAMES"
+          IFS=' ' read -ra DISPLAY_NAMES <<< "$IN_DISPLAY_NAMES"
           
           mkdir -p schema_extracts
           
           # Get list of all modified files in the PR
-          CHANGED_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }})
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
           
           # For each table, try to find and extract its schema
           for i in "${!TABLE_NAMES[@]}"; do
@@ -167,15 +176,18 @@ jobs:
             fi
           done
           
-          echo "QUERY_FILES_LIST=${QUERY_FILES[*]}" >> $GITHUB_OUTPUT
-          echo "TABLE_NAMES_LIST=${TABLE_NAMES[*]}" >> $GITHUB_OUTPUT
-          echo "DISPLAY_NAMES_LIST=${DISPLAY_NAMES[*]}" >> $GITHUB_OUTPUT
+          echo "QUERY_FILES_LIST=${QUERY_FILES[*]}" >> "$GITHUB_OUTPUT"
+          echo "TABLE_NAMES_LIST=${TABLE_NAMES[*]}" >> "$GITHUB_OUTPUT"
+          echo "DISPLAY_NAMES_LIST=${DISPLAY_NAMES[*]}" >> "$GITHUB_OUTPUT"
       
       - name: Run query evaluator for each table
         id: run-evaluator
         if: steps.find-changes.outputs.FOUND_CHANGES == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          IN_QUERY_FILES: ${{ steps.extract-schemas.outputs.QUERY_FILES_LIST }}
+          IN_TABLE_NAMES: ${{ steps.extract-schemas.outputs.TABLE_NAMES_LIST }}
+          IN_DISPLAY_NAMES: ${{ steps.extract-schemas.outputs.DISPLAY_NAMES_LIST }}
         run: |
           # Ensure the script exists
           if [ ! -f "scripts/claude_sql.py" ]; then
@@ -184,9 +196,9 @@ jobs:
           fi
           
           # Convert space-separated strings to arrays
-          IFS=' ' read -ra QUERY_FILES <<< "${{ steps.extract-schemas.outputs.QUERY_FILES_LIST }}"
-          IFS=' ' read -ra TABLE_NAMES <<< "${{ steps.extract-schemas.outputs.TABLE_NAMES_LIST }}"
-          IFS=' ' read -ra DISPLAY_NAMES <<< "${{ steps.extract-schemas.outputs.DISPLAY_NAMES_LIST }}"
+          IFS=' ' read -ra QUERY_FILES <<< "$IN_QUERY_FILES"
+          IFS=' ' read -ra TABLE_NAMES <<< "$IN_TABLE_NAMES"
+          IFS=' ' read -ra DISPLAY_NAMES <<< "$IN_DISPLAY_NAMES"
           
           # Create directory for results
           mkdir -p query_results
@@ -235,23 +247,25 @@ jobs:
           
           # Save successful evaluations to output
           if [[ ${#SUCCESSFUL_EVALUATIONS[@]} -gt 0 ]]; then
-            echo "SUCCESSFUL_EVALUATIONS=${SUCCESSFUL_EVALUATIONS[*]}" >> $GITHUB_OUTPUT
-            echo "ANY_SUCCESS=true" >> $GITHUB_OUTPUT
+            echo "SUCCESSFUL_EVALUATIONS=${SUCCESSFUL_EVALUATIONS[*]}" >> "$GITHUB_OUTPUT"
+            echo "ANY_SUCCESS=true" >> "$GITHUB_OUTPUT"
           else
             echo "❌ No successful evaluations completed"
-            echo "ANY_SUCCESS=false" >> $GITHUB_OUTPUT
+            echo "ANY_SUCCESS=false" >> "$GITHUB_OUTPUT"
           fi
       
       - name: Post evaluation results as PR comments
         if: steps.run-evaluator.outputs.ANY_SUCCESS == 'true'
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
+        env:
+          SUCCESSFUL_EVALUATIONS: ${{ steps.run-evaluator.outputs.SUCCESSFUL_EVALUATIONS }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const fs = require('fs');
             
             // Get list of successful evaluations
-            const successfulEvals = '${{ steps.run-evaluator.outputs.SUCCESSFUL_EVALUATIONS }}'.split(' ');
+            const successfulEvals = process.env.SUCCESSFUL_EVALUATIONS.split(' ');
             
             for (const tableName of successfulEvals) {
               const resultFile = `query_results/${tableName}_results.md`;
