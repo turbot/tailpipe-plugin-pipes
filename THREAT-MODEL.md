@@ -49,7 +49,6 @@ The workflow runs on `pull_request_target`, so it has a token with write rights 
 ### 5. The release (`shipyard-release.yml`)
 
 - Control: the four release secrets go only to the shared `turbot/shipyard-workflows` router workflow (pinned to a major tag, `@v0`), as named `secrets:` and never `inherit`. A `pull_request` run gets none from a fork. On push and dispatch the workflow starts only when the actor is a person or one of three named bots: two are Fleet's release Apps and the third is `github-actions[bot]` (id 41898282). Top-level `permissions: {}`.
-- Reach from outside: a person with write access to the repo (push, tag, dispatch). A fork cannot reach the secrets. Because `github-actions[bot]` is allowed, any workflow run in this repo whose `GITHUB_TOKEN` has `actions: write` can dispatch it; today that is `shipyard-pr.yml` (through the shared PR workflow, which runs for fork PRs as data), so the shared workflow's code is part of this boundary. Keep: no other workflow of this repo gets `actions: write`.
 
 ### 6. Publishing the plugin (`registry-publish.yml`)
 
@@ -62,17 +61,15 @@ The workflow runs on `pull_request_target`, so it has a token with write rights 
 - Control: both have `contents: read`, no secrets, and use actions pinned by commit. `test-pr` runs on `pull_request`, so a fork's PR runs without secrets and with a read-only token; checkout uses `persist-credentials: false`. `test-candidate` is started by the release router on the default branch's copy, with the branch and commit as inputs, and publishes nothing.
 - Reach from outside: anyone who opens a PR can run the tests with their own code; that code has no secret to take.
 
-### 8. Housekeeping workflows (`add-issue-to-project.yml`, `sync-labels.yml`, `stale.yml`)
+### 8. Housekeeping workflows (`sync-labels.yml`, `stale.yml`)
 
-- Control: each calls a shared workflow in `turbot/steampipe-workflows` at `@main` and runs on a schedule, an issue opening or dispatch, never on a PR's code. `add-issue-to-project.yml` passes `secrets: inherit` so the shared workflow can reach the org's project; the shared workflow's code is the control, and it is in the org's own repo.
-- Reach from outside: anyone who can open an issue starts `add-issue-to-project.yml`; the issue's text is not used as code by this repo.
-- Known gap: these call `@main`, not a commit, unlike the publish. A change on that branch runs here at once.
+- Control: each calls a shared workflow in `turbot/steampipe-workflows` and runs on a schedule or dispatch, never on a PR's code. Neither passes a secret. Each job's token is limited to `contents: read` and `issues: write`, with `pull-requests: write` added for `stale.yml`.
+- Reach from outside: a person with write access to the repo can dispatch them.
 
 ### 9. The SQL query review (`query-review.yml`)
 
 - Control: it starts only when the label `review` is put on a PR, which needs triage rights on the repo. It runs on `pull_request`, so on a fork's PR it has no secrets. It holds `ANTHROPIC_API_KEY` and a `pull-requests: write` token. It runs a script (`scripts/claude_sql.py`) that this repo does not contain, so the step that would use the key stops first; a same-repo PR that adds that script would run it with the key, which is why the label needs triage rights.
 - Reach from outside: a person with triage or write rights. Names of changed `docs/tables/*/queries.md` files reach the job's shell commands, so the person who can label and push a branch here is trusted with the key.
-- Known gap: the job's file names and step outputs are used inside `run:` scripts, and one is put into JavaScript in the `github-script` step, through `${{ }}`. Before the script is added, pass them through `env:` instead of the shell or script text.
 
 ### 10. Agent settings and gates (`.claude/`)
 

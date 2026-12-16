@@ -182,15 +182,12 @@ func TestThreatModel_WorkflowControlsHold(t *testing.T) {
 			if strings.HasPrefix(name, "shipyard-") {
 				continue
 			}
-			assert.NotContains(t, readRepoFile(t, filepath.Join(".github", "workflows", name)), "actions: write", "%s can dispatch the release: record it in THREAT-MODEL.md", name)
+			assert.NotContains(t, readRepoFile(t, filepath.Join(".github", "workflows", name)), "actions: write", "%s can dispatch the release as github-actions[bot]", name)
 		}
 	})
 
-	t.Run("secrets: inherit is used by add-issue-to-project only", func(t *testing.T) {
+	t.Run("no workflow inherits secrets", func(t *testing.T) {
 		for _, name := range workflowNames(t) {
-			if name == "add-issue-to-project.yml" {
-				continue
-			}
 			assert.NotContains(t, readRepoFile(t, filepath.Join(".github", "workflows", name)), "secrets: inherit", name)
 		}
 	})
