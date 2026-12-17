@@ -82,7 +82,7 @@ The workflow runs on `pull_request_target`, so it has a token with write rights 
 | Anyone on the internet | The public repo, issues and PRs | GitHub permissions; no secret on a fork's PR run |
 | A fork's PR author | `test-pr`, `shipyard-pr` (as data) | Read-only token, no secrets, base commit checkout only |
 | A user of the Pipes org | Text in audit rows | Typed mapping; values never run |
-| A person with triage or write rights | Labels, branches, tags, workflow dispatch | Branch rules, person-merge paths, the release flow |
+| A person with triage or write rights | Labels, branches, workflow dispatch | Branch rules, the tag ruleset, person-merge paths, the release flow |
 | A local user of the machine | The connection config and the plugin process | The machine's own file permissions |
 | The network between the machine and Pipes | The API traffic | TLS to the SDK's fixed host |
 
