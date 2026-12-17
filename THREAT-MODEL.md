@@ -52,8 +52,8 @@ The workflow runs on `pull_request_target`, so it has a token with write rights 
 
 ### 6. Publishing the plugin (`registry-publish.yml`)
 
-- Control: it starts on a pushed tag `v*`, which the hub's release App makes; that needs write access to the repo. It passes no secret: the shared workflow uses the job's own `GITHUB_TOKEN` with `packages: write` to push to GHCR. The shared `turbot/steampipe-workflows` workflow is pinned to a commit, not a branch, so the publish runs reviewed code. The plugin builds with cgo off (static, pure Go), with the Go version `go.mod` pins (`release_build_test.go`).
-- Reach from outside: whoever can push a `v*` tag. Branch protection and the release flow decide who that is.
+- Control: it starts on a pushed tag `v*`. It passes no secret: the shared workflow uses the job's own `GITHUB_TOKEN` with `packages: write` to push to GHCR. The shared `turbot/steampipe-workflows` workflow is pinned to a commit, not a branch, so the publish runs reviewed code. The plugin builds with cgo off (static, pure Go), with the Go version `go.mod` pins (`release_build_test.go`).
+- Reach from outside: A tag ruleset lets only the release App create, move or delete a tag.
 - Keep: the pin stays a commit; no secret is added to this workflow.
 
 ### 7. Test and candidate workflows (`test-pr.yml`, `test-candidate.yml`)
@@ -68,8 +68,7 @@ The workflow runs on `pull_request_target`, so it has a token with write rights 
 
 ### 9. The SQL query review (`query-review.yml`)
 
-- Control: it starts only when the label `review` is put on a PR, which needs triage rights on the repo. It runs on `pull_request`, so on a fork's PR it has no secrets. It holds `ANTHROPIC_API_KEY` and a `pull-requests: write` token. It runs a script (`scripts/claude_sql.py`) that this repo does not contain, so the step that would use the key stops first; a same-repo PR that adds that script would run it with the key, which is why the label needs triage rights.
-- Reach from outside: a person with triage or write rights. Names of changed `docs/tables/*/queries.md` files reach the job's shell commands, so the person who can label and push a branch here is trusted with the key.
+- Control: it starts only when the label `review` is put on a PR, which needs triage rights on the repo. It runs on `pull_request`, so a fork's PR gets no secret. Step values (the PR's SHAs, the outputs of earlier steps) reach scripts through `env:`, never by being written into the script text.
 
 ### 10. Agent settings and gates (`.claude/`)
 

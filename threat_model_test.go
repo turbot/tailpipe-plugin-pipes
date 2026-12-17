@@ -173,7 +173,21 @@ func TestThreatModel_WorkflowControlsHold(t *testing.T) {
 			assert.NotContains(t, src, "secrets.", name)
 			assert.False(t, secretsLine.MatchString(src), name)
 			assert.Equal(t, map[string]any{"contents": "read"}, readWorkflow(t, name).Permissions, name)
-			assert.NotContains(t, src, "persist-credentials: true", name)
+			checkouts := 0
+			for jobName, job := range readWorkflow(t, name).Jobs {
+				steps, _ := job["steps"].([]any)
+				for i, s := range steps {
+					step, _ := s.(map[string]any)
+					uses, _ := step["uses"].(string)
+					if !strings.HasPrefix(uses, "actions/checkout@") {
+						continue
+					}
+					checkouts++
+					with, _ := step["with"].(map[string]any)
+					assert.Equal(t, false, with["persist-credentials"], "%s job %s step %d: checkout must set persist-credentials: false", name, jobName, i+1)
+				}
+			}
+			assert.NotZero(t, checkouts, "%s has no checkout step: update this check", name)
 		}
 	})
 
@@ -182,7 +196,7 @@ func TestThreatModel_WorkflowControlsHold(t *testing.T) {
 			if strings.HasPrefix(name, "shipyard-") {
 				continue
 			}
-			assert.NotContains(t, readRepoFile(t, filepath.Join(".github", "workflows", name)), "actions: write", "%s can dispatch the release as github-actions[bot]", name)
+			assert.NotContains(t, readRepoFile(t, filepath.Join(".github", "workflows", name)), "actions: write", "only the shipyard workflows hold actions: write (%s does)", name)
 		}
 	})
 
