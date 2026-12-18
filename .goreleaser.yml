@@ -1,5 +1,8 @@
-# This is an example goreleaser.yaml file with some sane defaults.
-# Make sure to check the documentation at http://goreleaser.com
+# Every build is pure Go: cgo is off and no C compiler is named, so the Linux binaries are static and run on any Linux,
+# whatever its glibc. Every build sets GOTOOLCHAIN to the version go.mod's `toolchain` line pins: the shared publish workflow
+# installs its own Go and sets GOTOOLCHAIN=local, which would ignore that line. Change the version in both places together.
+# release_build_test.go fails a change that turns cgo back on, or that makes the two versions differ.
+project_name: tailpipe-plugin-pipes
 before:
   hooks:
     - go mod tidy
@@ -11,10 +14,8 @@ builds:
     goarch:
       - amd64
     env:
-      - CC=o64-clang
-      - CXX=o64-clang++
-    flags:
-      - -tags=netgo
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     ldflags:
       - -s -w
 
@@ -25,10 +26,8 @@ builds:
     goarch:
       - arm64
     env:
-      - CC=oa64-clang
-      - CXX=oa64-clang++
-    flags:
-      - -tags=netgo
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     ldflags:
       - -s -w
 
@@ -39,10 +38,8 @@ builds:
     goarch:
       - arm64
     env:
-      - CC=aarch64-linux-gnu-gcc
-      - CXX=aarch64-linux-gnu-g++
-    flags:
-      - -tags=netgo
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     ldflags:
       - -s -w
 
@@ -53,10 +50,8 @@ builds:
     goarch:
       - amd64
     env:
-      - CC=x86_64-linux-gnu-gcc
-      - CXX=x86_64-linux-gnu-g++
-    flags:
-      - -tags=netgo
+      - CGO_ENABLED=0
+      - GOTOOLCHAIN=go1.26.12
     ldflags:
       - -s -w
 
