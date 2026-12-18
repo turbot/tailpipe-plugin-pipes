@@ -10,7 +10,7 @@ This plugin collects Turbot Pipes audit logs into Tailpipe. This file names what
 | Org handle (`org_handle`) | The same connection config. | Selects whose audit log is read. Low secrecy. |
 | Collected audit log rows | Tailpipe's local store on the user's machine. | Hold actor handles, display names, avatar URLs and actor IP addresses (personal data), and the free-form `data` of each action. |
 | Collection state | Tailpipe's local state files. | A wrong state skips or repeats rows; it holds ids and times only. |
-| Release secrets (`RELEASE_APP_PRIVATE_KEY`, `SHIPYARD_SLACK_BOT_TOKEN`, `SHIPYARD_ORG_TOKEN`, `WEB_BUILDS_APP_PRIVATE_KEY`, `ANTHROPIC_API_KEY`) | GitHub Actions secrets of this repo or its org. | The release App key can write to the repo and cut tags; a tag publishes the plugin to the registry that users install from. |
+| Release secrets (`RELEASE_APP_PRIVATE_KEY`, `SHIPYARD_SLACK_BOT_TOKEN`, `RELEASE_SIGNING_KEY`, `RELEASE_SIGNING_PASSPHRASE`, `ANTHROPIC_API_KEY`) | GitHub Actions secrets of this repo or its org. | The release App key can write to the repo and cut tags; a tag publishes the plugin to the registry that users install from. |
 | The published plugin binary | The OCI registry (GHCR), built from a release tag. | Runs on a user's machine with the user's rights and sees the token. |
 
 ## Boundaries and their controls
